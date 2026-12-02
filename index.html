@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerador de QR Code Personalizado</title>
+  <!-- Biblioteca leve para gerar QR Code no navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #f4f6f9;
+      color: #1f2328;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 860px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 720px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    h1 {
+      grid-column: 1 / -1;
+      margin: 0 0 4px 0;
+      font-size: 22px;
+    }
+    .sub {
+      grid-column: 1 / -1;
+      margin: -14px 0 6px 0;
+      color: #57606a;
+      font-size: 14px;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      font-size: 14px;
+      margin: 12px 0 6px;
+    }
+    textarea, input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 6px;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    .btn-primary {
+      background: #1f6feb;
+      color: #fff;
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px;
+      font-size: 15px;
+    }
+    .btn-primary:hover { background: #1858be; }
+    .btn-secondary {
+      background: #eef2f6;
+      color: #1f2328;
+    }
+    .preview-box {
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 340px;
+      background: #fafbfc;
+    }
+    canvas {
+      max-width: 100%;
+      height: auto;
+      background: #fff;
+      border-radius: 6px;
+    }
+    .hint {
+      font-size: 12px;
+      color: #57606a;
+      margin-top: 8px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Gerador de QR Code Personalizado</h1>
+    <p class="sub">Funciona direto no navegador — sem instalar nada.</p>
+
+    <div>
+      <label for="conteudo">Conteúdo (link de site, Pix copia e cola, link de imagem...)</label>
+      <textarea id="conteudo" placeholder="Ex.: https://seusite.com.br ou código Pix"></textarea>
+
+      <label for="legenda">Texto abaixo do QR Code (opcional)</label>
+      <input type="text" id="legenda" placeholder="Ex.: Escaneie para pagar via Pix (deixe vazio se não quiser)" />
+
+      <label for="logoInput">Logotipo central (opcional)</label>
+      <div class="row">
+        <input type="file" id="logoInput" accept="image/*" />
+        <button type="button" class="btn-secondary" id="limparLogo">Remover</button>
+      </div>
+
+      <button type="button" class="btn-primary" id="btnGerar">Gerar e Baixar PNG</button>
+    </div>
+
+    <div class="preview-box">
+      <canvas id="canvasFinal" width="360" height="360"></canvas>
+      <div class="hint">A prévia aparece aqui. Clique em "Gerar e Baixar PNG" para salvar.</div>
+    </div>
+  </div>
+
+  <!-- Área oculta usada apenas para gerar a matriz bruta do QR Code -->
+  <div id="qrTemp" style="display:none;"></div>
+
+  <script>
+    const conteudoEl = document.getElementById("conteudo");
+    const legendaEl = document.getElementById("legenda");
+    const logoInputEl = document.getElementById("logoInput");
+    const limparLogoEl = document.getElementById("limparLogo");
+    const btnGerarEl = document.getElementById("btnGerar");
+    const canvas = document.getElementById("canvasFinal");
+    const ctx = canvas.getContext("2d");
+    const qrTempEl = document.getElementById("qrTemp");
+
+    let logoImg = null;
+
+    logoInputEl.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          logoImg = img;
+          renderizarQRCode();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    limparLogoEl.addEventListener("click", () => {
+      logoImg = null;
+      logoInputEl.value = "";
+      renderizarQRCode();
+    });
+
+    function renderizarQRCode() {
+      const texto = conteudoEl.value.trim();
+      const legenda = legendaEl.value.trim();
+
+      if (!texto) {
+        canvas.width = 360;
+        canvas.height = 360;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#6e7781";
+        ctx.font = "14px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("Digite um link ou código para visualizar", canvas.width / 2, canvas.height / 2);
+        return;
+      }
+
+      // Gera QR Code temporário com alto nível de correção de erro (H)
+      qrTempEl.innerHTML = "";
+      new QRCode(qrTempEl, {
+        text: texto,
+        width: 320,
+        height: 320,
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      const qrCanvas = qrTempEl.querySelector("canvas");
+      const qrImg = qrTempEl.querySelector("img");
+
+      const desenharNoCanvasPrincipal = (source) => {
+        const qrSize = 320;
+        const padding = 20;
+        const temLegenda = legenda.length > 0;
+        const alturaLegenda = temLegenda ? 44 : 0;
+
+        canvas.width = qrSize + padding * 2;
+        canvas.height = qrSize + padding * 2 + alturaLegenda;
+
+        // Fundo branco
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Desenha o QR Code
+        ctx.drawImage(source, padding, padding, qrSize, qrSize);
+
+        // Desenha logotipo central se existir
+        if (logoImg) {
+          const maxLogoW = qrSize * 0.22;
+          const ratio = maxLogoW / logoImg.width;
+          const logoW = maxLogoW;
+          const logoH = logoImg.height * ratio;
+
+          const centerX = padding + qrSize / 2;
+          const centerY = padding + qrSize / 2;
+
+          // Fundo branco atrás da logo
+          const bgPad = 6;
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(
+            centerX - logoW / 2 - bgPad,
+            centerY - logoH / 2 - bgPad,
+            logoW + bgPad * 2,
+            logoH + bgPad * 2
+          );
+
+          ctx.drawImage(
+            logoImg,
+            centerX - logoW / 2,
+            centerY - logoH / 2,
+            logoW,
+            logoH
+          );
+        }
+
+        // Desenha legenda abaixo se houver
+        if (temLegenda) {
+          ctx.fillStyle = "#000000";
+          ctx.font = "bold 18px Arial";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(
+            legenda,
+            canvas.width / 2,
+            padding + qrSize + alturaLegenda / 2,
+            canvas.width - 24
+          );
+        }
+      };
+
+      if (qrCanvas) {
+        desenharNoCanvasPrincipal(qrCanvas);
+      } else if (qrImg) {
+        qrImg.onload = () => desenharNoCanvasPrincipal(qrImg);
+      }
+    }
+
+    conteudoEl.addEventListener("input", renderizarQRCode);
+    legendaEl.addEventListener("input", renderizarQRCode);
+
+    btnGerarEl.addEventListener("click", () => {
+      if (!conteudoEl.value.trim()) {
+        alert("Preencha o conteúdo do QR Code antes de gerar.");
+        return;
+      }
+      renderizarQRCode();
+      const link = document.createElement("a");
+      link.download = "qrcode.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    renderizarQRCode();
+  </script>
+</body>
+</html>
