@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gerador de QR Code Personalizado</title>
-  <!-- Biblioteca leve para gerar QR Code no navegador -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: Arial, sans-serif; }
@@ -18,7 +17,7 @@
     }
     .container {
       width: 100%;
-      max-width: 860px;
+      max-width: 880px;
       background: #fff;
       border-radius: 12px;
       padding: 24px;
@@ -47,19 +46,52 @@
       font-size: 14px;
       margin: 12px 0 6px;
     }
-    textarea, input[type="text"] {
+    textarea, input[type="text"], select {
       width: 100%;
       padding: 10px;
       border: 1px solid #d0d7de;
       border-radius: 8px;
       font-size: 14px;
+      background: #fff;
     }
-    textarea { min-height: 90px; resize: vertical; }
+    textarea { min-height: 85px; resize: vertical; }
     .row {
       display: flex;
       gap: 8px;
       align-items: center;
       margin-top: 6px;
+    }
+    .wa-grid {
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      gap: 8px;
+    }
+    .mode-box {
+      background: #f6f8fa;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 8px;
+    }
+    .link-gerado {
+      margin-top: 10px;
+      font-size: 13px;
+      word-break: break-all;
+    }
+    .link-acoes {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .link-acoes a {
+      color: #1f6feb;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    .link-acoes a:hover {
+      text-decoration: underline;
     }
     button {
       cursor: pointer;
@@ -81,6 +113,10 @@
     .btn-secondary {
       background: #eef2f6;
       color: #1f2328;
+    }
+    .btn-mini {
+      padding: 5px 10px;
+      font-size: 12px;
     }
     .preview-box {
       border: 1px dashed #cbd5e1;
@@ -110,14 +146,71 @@
 <body>
   <div class="container">
     <h1>Gerador de QR Code Personalizado</h1>
-    <p class="sub">Gere QR Code Personalizado.</p>
+    <p class="sub">Gerar de QR Code Personalizado</p>
 
     <div>
-      <label for="conteudo">Conteúdo (link de site, Pix copia e cola, link de imagem...)</label>
-      <textarea id="conteudo" placeholder="Ex.: https://seusite.com.br ou código Pix"></textarea>
+      <label for="modo">Tipo de conteúdo</label>
+      <select id="modo">
+        <option value="livre">Link / Pix / Texto livre</option>
+        <option value="whatsapp">WhatsApp (montar link pelo número)</option>
+        <option value="instagram">Instagram (perfil ou link)</option>
+      </select>
+
+      <!-- Modo 1: conteúdo livre -->
+      <div id="painelLivre" class="mode-box">
+        <label for="conteudo" style="margin-top:0;">Conteúdo (link de site, Pix copia e cola, link de imagem...)</label>
+        <textarea id="conteudo" placeholder="Ex.: https://seusite.com.br ou código Pix"></textarea>
+
+        <div class="link-gerado">
+          Conteúdo / Link: <span id="livrePreviewTexto">vazio</span>
+          <div class="link-acoes">
+            <a id="livrePreviewHref" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">Abrir link de teste</a>
+            <button type="button" class="btn-secondary btn-mini" id="btnCopiarLivre" style="display:none;">Copiar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modo 2: WhatsApp -->
+      <div id="painelWhatsapp" class="mode-box" style="display:none;">
+        <div class="wa-grid">
+          <div>
+            <label for="ddi" style="margin-top:0;">DDI</label>
+            <input type="text" id="ddi" value="55" placeholder="55" />
+          </div>
+          <div>
+            <label for="telefone" style="margin-top:0;">DDD + Número</label>
+            <input type="text" id="telefone" placeholder="Ex.: 11999998888" />
+          </div>
+        </div>
+
+        <label for="msgWhatsapp">Mensagem inicial (opcional)</label>
+        <input type="text" id="msgWhatsapp" placeholder="Ex.: Olá! Vi seu QR Code e gostaria de mais informações." />
+
+        <div class="link-gerado">
+          Link WhatsApp: <span id="waPreviewTexto">informe um número</span>
+          <div class="link-acoes">
+            <a id="waPreviewHref" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">Abrir link de teste</a>
+            <button type="button" class="btn-secondary btn-mini" id="btnCopiarWa" style="display:none;">Copiar link</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modo 3: Instagram -->
+      <div id="painelInstagram" class="mode-box" style="display:none;">
+        <label for="igUsuario" style="margin-top:0;">Usuário (@perfil) ou link do Instagram</label>
+        <input type="text" id="igUsuario" placeholder="Ex.: @seudominio ou https://instagram.com/seudominio" />
+
+        <div class="link-gerado">
+          Link Instagram: <span id="igPreviewTexto">informe o usuário ou link</span>
+          <div class="link-acoes">
+            <a id="igPreviewHref" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">Abrir link de teste</a>
+            <button type="button" class="btn-secondary btn-mini" id="btnCopiarIg" style="display:none;">Copiar link</button>
+          </div>
+        </div>
+      </div>
 
       <label for="legenda">Texto abaixo do QR Code (opcional)</label>
-      <input type="text" id="legenda" placeholder="Ex.: Escaneie para pagar via Pix (deixe vazio se não quiser)" />
+      <input type="text" id="legenda" placeholder="Ex.: Siga nosso Instagram (deixe vazio se não quiser)" />
 
       <label for="logoInput">Logotipo central (opcional)</label>
       <div class="row">
@@ -134,11 +227,35 @@
     </div>
   </div>
 
-  <!-- Área oculta usada apenas para gerar a matriz bruta do QR Code -->
   <div id="qrTemp" style="display:none;"></div>
 
   <script>
+    const modoEl = document.getElementById("modo");
+    const painelLivreEl = document.getElementById("painelLivre");
+    const painelWhatsappEl = document.getElementById("painelWhatsapp");
+    const painelInstagramEl = document.getElementById("painelInstagram");
+
+    // Modo livre
     const conteudoEl = document.getElementById("conteudo");
+    const livrePreviewTextoEl = document.getElementById("livrePreviewTexto");
+    const livrePreviewHrefEl = document.getElementById("livrePreviewHref");
+    const btnCopiarLivreEl = document.getElementById("btnCopiarLivre");
+
+    // Modo WhatsApp
+    const ddiEl = document.getElementById("ddi");
+    const telefoneEl = document.getElementById("telefone");
+    const msgWhatsappEl = document.getElementById("msgWhatsapp");
+    const waPreviewTextoEl = document.getElementById("waPreviewTexto");
+    const waPreviewHrefEl = document.getElementById("waPreviewHref");
+    const btnCopiarWaEl = document.getElementById("btnCopiarWa");
+
+    // Modo Instagram
+    const igUsuarioEl = document.getElementById("igUsuario");
+    const igPreviewTextoEl = document.getElementById("igPreviewTexto");
+    const igPreviewHrefEl = document.getElementById("igPreviewHref");
+    const btnCopiarIgEl = document.getElementById("btnCopiarIg");
+
+    // Comuns
     const legendaEl = document.getElementById("legenda");
     const logoInputEl = document.getElementById("logoInput");
     const limparLogoEl = document.getElementById("limparLogo");
@@ -148,6 +265,127 @@
     const qrTempEl = document.getElementById("qrTemp");
 
     let logoImg = null;
+
+    function normalizarUrlTeste(valor) {
+      const limpo = valor.trim();
+      if (/^https?:\/\//i.test(limpo)) return limpo;
+      if (/^www\./i.test(limpo)) return `https://${limpo}`;
+      return null;
+    }
+
+    function atualizarModoLivre() {
+      const texto = conteudoEl.value.trim();
+      if (!texto) {
+        livrePreviewTextoEl.textContent = "vazio";
+        livrePreviewHrefEl.style.display = "none";
+        btnCopiarLivreEl.style.display = "none";
+        return "";
+      }
+
+      livrePreviewTextoEl.textContent = texto.length > 90 ? texto.slice(0, 90) + "..." : texto;
+      btnCopiarLivreEl.style.display = "inline-block";
+
+      const urlTeste = normalizarUrlTeste(texto);
+      if (urlTeste) {
+        livrePreviewHrefEl.href = urlTeste;
+        livrePreviewHrefEl.style.display = "inline-block";
+      } else {
+        livrePreviewHrefEl.style.display = "none";
+      }
+      return texto;
+    }
+
+    function montarLinkWhatsapp() {
+      const ddiLimpo = ddiEl.value.replace(/\D/g, "");
+      const telLimpo = telefoneEl.value.replace(/\D/g, "");
+      const numeroCompleto = `${ddiLimpo}${telLimpo}`;
+
+      if (!numeroCompleto) {
+        waPreviewTextoEl.textContent = "informe um número";
+        waPreviewHrefEl.style.display = "none";
+        btnCopiarWaEl.style.display = "none";
+        return "";
+      }
+
+      let url = `https://wa.me/${numeroCompleto}`;
+      const msg = msgWhatsappEl.value.trim();
+      if (msg) {
+        url += `?text=${encodeURIComponent(msg)}`;
+      }
+
+      waPreviewTextoEl.textContent = url;
+      waPreviewHrefEl.href = url;
+      waPreviewHrefEl.style.display = "inline-block";
+      btnCopiarWaEl.style.display = "inline-block";
+      return url;
+    }
+
+    function montarLinkInstagram() {
+      let entrada = igUsuarioEl.value.trim();
+      if (!entrada) {
+        igPreviewTextoEl.textContent = "informe o usuário ou link";
+        igPreviewHrefEl.style.display = "none";
+        btnCopiarIgEl.style.display = "none";
+        return "";
+      }
+
+      // Remove @ inicial se digitado
+      if (entrada.startsWith("@")) {
+        entrada = entrada.slice(1).trim();
+      }
+
+      let url = "";
+      if (/^https?:\/\//i.test(entrada)) {
+        url = entrada;
+      } else if (/^(www\.)?(instagram\.com|instagr\.am)\//i.test(entrada)) {
+        url = `https://${entrada.replace(/^www\./i, "")}`;
+      } else {
+        const usuarioLimpo = entrada.replace(/^@+/, "").replace(/\/+$/, "");
+        if (!usuarioLimpo) {
+          igPreviewTextoEl.textContent = "informe o usuário ou link";
+          igPreviewHrefEl.style.display = "none";
+          btnCopiarIgEl.style.display = "none";
+          return "";
+        }
+        url = `https://instagram.com/${usuarioLimpo}`;
+      }
+
+      igPreviewTextoEl.textContent = url;
+      igPreviewHrefEl.href = url;
+      igPreviewHrefEl.style.display = "inline-block";
+      btnCopiarIgEl.style.display = "inline-block";
+      return url;
+    }
+
+    function obterConteudoFinal() {
+      if (modoEl.value === "whatsapp") return montarLinkWhatsapp();
+      if (modoEl.value === "instagram") return montarLinkInstagram();
+      return atualizarModoLivre();
+    }
+
+    async function copiarTexto(texto, botao) {
+      if (!texto) return;
+      const original = botao.textContent;
+      try {
+        await navigator.clipboard.writeText(texto);
+        botao.textContent = "Copiado!";
+        setTimeout(() => { botao.textContent = original; }, 1500);
+      } catch {
+        alert("Não foi possível copiar automaticamente.");
+      }
+    }
+
+    modoEl.addEventListener("change", () => {
+      const modo = modoEl.value;
+      painelLivreEl.style.display = modo === "livre" ? "block" : "none";
+      painelWhatsappEl.style.display = modo === "whatsapp" ? "block" : "none";
+      painelInstagramEl.style.display = modo === "instagram" ? "block" : "none";
+      renderizarQRCode();
+    });
+
+    btnCopiarLivreEl.addEventListener("click", () => copiarTexto(conteudoEl.value.trim(), btnCopiarLivreEl));
+    btnCopiarWaEl.addEventListener("click", () => copiarTexto(montarLinkWhatsapp(), btnCopiarWaEl));
+    btnCopiarIgEl.addEventListener("click", () => copiarTexto(montarLinkInstagram(), btnCopiarIgEl));
 
     logoInputEl.addEventListener("change", (e) => {
       const file = e.target.files[0];
@@ -171,7 +409,7 @@
     });
 
     function renderizarQRCode() {
-      const texto = conteudoEl.value.trim();
+      const texto = obterConteudoFinal();
       const legenda = legendaEl.value.trim();
 
       if (!texto) {
@@ -182,11 +420,15 @@
         ctx.fillStyle = "#6e7781";
         ctx.font = "14px Arial";
         ctx.textAlign = "center";
-        ctx.fillText("Digite um link ou código para visualizar", canvas.width / 2, canvas.height / 2);
+
+        let msgVazio = "Digite um link ou código para visualizar";
+        if (modoEl.value === "whatsapp") msgVazio = "Digite o DDD e o número para gerar o link";
+        if (modoEl.value === "instagram") msgVazio = "Digite o @usuário ou link do Instagram";
+
+        ctx.fillText(msgVazio, canvas.width / 2, canvas.height / 2);
         return;
       }
 
-      // Gera QR Code temporário com alto nível de correção de erro (H)
       qrTempEl.innerHTML = "";
       new QRCode(qrTempEl, {
         text: texto,
@@ -207,14 +449,10 @@
         canvas.width = qrSize + padding * 2;
         canvas.height = qrSize + padding * 2 + alturaLegenda;
 
-        // Fundo branco
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Desenha o QR Code
         ctx.drawImage(source, padding, padding, qrSize, qrSize);
 
-        // Desenha logotipo central se existir
         if (logoImg) {
           const maxLogoW = qrSize * 0.22;
           const ratio = maxLogoW / logoImg.width;
@@ -224,7 +462,6 @@
           const centerX = padding + qrSize / 2;
           const centerY = padding + qrSize / 2;
 
-          // Fundo branco atrás da logo
           const bgPad = 6;
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(
@@ -243,7 +480,6 @@
           );
         }
 
-        // Desenha legenda abaixo se houver
         if (temLegenda) {
           ctx.fillStyle = "#000000";
           ctx.font = "bold 18px Arial";
@@ -265,17 +501,24 @@
       }
     }
 
-    conteudoEl.addEventListener("input", renderizarQRCode);
-    legendaEl.addEventListener("input", renderizarQRCode);
+    [conteudoEl, ddiEl, telefoneEl, msgWhatsappEl, igUsuarioEl, legendaEl].forEach((el) => {
+      el.addEventListener("input", renderizarQRCode);
+    });
 
     btnGerarEl.addEventListener("click", () => {
-      if (!conteudoEl.value.trim()) {
-        alert("Preencha o conteúdo do QR Code antes de gerar.");
+      const texto = obterConteudoFinal();
+      if (!texto) {
+        alert("Preencha o conteúdo antes de gerar o QR Code.");
         return;
       }
       renderizarQRCode();
       const link = document.createElement("a");
-      link.download = "qrcode.png";
+      const nomesArquivo = {
+        whatsapp: "qrcode-whatsapp.png",
+        instagram: "qrcode-instagram.png",
+        livre: "qrcode.png"
+      };
+      link.download = nomesArquivo[modoEl.value] || "qrcode.png";
       link.href = canvas.toDataURL("image/png");
       link.click();
     });
